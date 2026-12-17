@@ -1,0 +1,5 @@
+{
+  "venvPath": "practice-backend",
+  "venv": ".venv",
+  "include": ["practice-backend"]
+}

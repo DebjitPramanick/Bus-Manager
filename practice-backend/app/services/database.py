@@ -1,6 +1,7 @@
 from fastapi import HTTPException, status
-from data import products_data
-from models import Product, ProductBase, Collections, ProductUpdate
+from ..constants.data import products_data
+from ..schemas.models import Product, ProductBase, Collections, ProductUpdate
+from ..config import app_config
 
 products = {item["id"]: item for item in products_data}
 PRODUCT_CREATION_ID = len(products_data)
@@ -11,7 +12,7 @@ class Database:
 
     def __init__(self) -> None:
         self.collections = Collections()
-        self.collections.products = {item["id"]: item for item in products_data}
+        self.collections.products = {int(item["id"]): Product(**item) for item in products_data}
         self.PRODUCT_CREATION_ID = len(products_data)
 
     def get_store(self) -> Collections:
@@ -32,14 +33,12 @@ class Database:
 
     def create_product(self, product: ProductBase) -> Product:
         product_id = self.PRODUCT_CREATION_ID
-        new_product = {
-            "id": product_id,
+        new_product = Product(
+            id=product_id,
             **product.model_dump() # Here ** is dict unpackaging operator
-        }
-
-        validated_product = Product(new_product)
+        )
         
-        self.collections.products[product_id] = validated_product.model_dump()
+        self.collections.products[product_id] = new_product
 
         self.PRODUCT_CREATION_ID += 1
 
@@ -52,18 +51,26 @@ class Database:
                 detail="Product not found"
             )
 
-        updated_product = ProductUpdate.model_validate(product) # We could use simple ProductUpdate(product)
+        product_updates = ProductUpdate.model_validate(product) # We could use simple ProductUpdate(product)
 
-        product = {
-            **self.collections.products.get(product_id),
-            **updated_product.model_dump(exclude_none=True)
-        }
+        existing_product = self.collections.products.get(product_id)
 
-        validated_product = Product(**product)
+        if existing_product == None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Product not found"
+            )
 
-        self.collections.products[product_id] = validated_product.model_dump()
+        updated_product = Product(
+            **existing_product.model_dump(),
+            **product_updates.model_dump(exclude_none=True)
+        )
 
-    def delete_product(self, product_id: int) -> Product:
+        self.collections.products[product_id] = updated_product
+
+        return updated_product
+
+    def delete_product(self, product_id: int) -> Product | None:
         if product_id not in self.collections.products:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -80,6 +87,7 @@ class Database:
 database = Database()
 
 def get_database():
+    database_url = app_config.database_url
     db = database
     print("Using database connection")
     return db

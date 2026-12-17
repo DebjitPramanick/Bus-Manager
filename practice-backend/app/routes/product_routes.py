@@ -1,12 +1,14 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from models import APIResponse, Product, ProductBase, ProductUpdate
-from db import Database, get_database, products
+from time import sleep
+from fastapi import APIRouter, Depends, Query, status
+from ..schemas.models import APIResponse, Product, ProductBase, ProductUpdate
+from ..services.database import Database, get_database, products
 
 router = APIRouter()
 
 @router.get("/products", response_model=APIResponse[list[Product]], status_code=status.HTTP_200_OK)
 def get_products(db: Database = Depends(get_database)):
     products_list = db.get_products()
+    sleep(1)
     return APIResponse(data=products_list)
 
 @router.post("/products", response_model=APIResponse[Product], status_code=status.HTTP_201_CREATED)
@@ -32,9 +34,9 @@ def delete_product(product_id: int, db: Database = Depends(get_database)):
 
 @router.patch("/products/{product_id}", response_model=APIResponse[Product], status_code=status.HTTP_200_OK)
 def update_product(product_id: int, product: ProductUpdate, db: Database = Depends(get_database)):
-    product = db.update_product(product_id, product)
+    updated_product = db.update_product(product_id, product)
 
-    return APIResponse(data=product, message="Product updated successfully.")
+    return APIResponse(data=updated_product, message="Product updated successfully.")
 
 @router.get("/products/search", response_model=APIResponse[list[Product]], status_code=status.HTTP_200_OK)
 def search_products(query: str = "", page: int = Query(default=1, ge=1)):
