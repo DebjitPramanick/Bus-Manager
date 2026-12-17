@@ -1,8 +1,12 @@
+from enum import Enum
 from typing import Generic, TypeVar
-
 from pydantic import BaseModel, Field, StrictInt, field_validator, model_validator
 
 T = TypeVar("T")
+
+class ErrorCode(Enum):
+    PRODUCT_NOT_FOUND = "PRODUCT_NOT_FOUND"
+    INSUFFICIENT_STOCK = "INSUFFICIENT_STOCK"
 
 class SupplierBase(BaseModel):
     name: str = Field(min_length=2, max_length=100)
@@ -59,6 +63,7 @@ class ProductUpdate(ProductValidation):
 class APIResponse(BaseModel, Generic[T]):
     data: T
     message: str | None = None
+    error_code: ErrorCode | None = None
 
 class Collections(BaseModel):
     products: dict[int, Product] = Field(default_factory=dict)

@@ -2,6 +2,7 @@ from fastapi import HTTPException, status
 from ..constants.data import products_data
 from ..schemas.models import Product, ProductBase, Collections, ProductUpdate
 from ..config import app_config
+from ..utils.exception import ProductNotFoundException
 
 products = {item["id"]: item for item in products_data}
 PRODUCT_CREATION_ID = len(products_data)
@@ -23,10 +24,11 @@ class Database:
     
     def find_product_by_id(self, product_id: int) -> Product | None:
         if product_id not in self.collections.products:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Product not found"
-            )
+            # raise HTTPException(
+            #     status_code=status.HTTP_404_NOT_FOUND,
+            #     detail="Product not found"
+            # )
+            return ProductNotFoundException(product_id) # This will be handled by custom exception handler
 
         product = self.collections.products.get(product_id)
         return product
@@ -46,10 +48,11 @@ class Database:
 
     def update_product(self, product_id: int, product: ProductUpdate) -> Product:
         if product_id not in self.collections.products:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Product not found"
-            )
+            # raise HTTPException(
+            #     status_code=status.HTTP_404_NOT_FOUND,
+            #     detail="Product not found"
+            # )
+            return ProductNotFoundException(product_id)
 
         product_updates = ProductUpdate.model_validate(product) # We could use simple ProductUpdate(product)
 
@@ -72,10 +75,11 @@ class Database:
 
     def delete_product(self, product_id: int) -> Product | None:
         if product_id not in self.collections.products:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Product not found"
-            )
+            # raise HTTPException(
+            #     status_code=status.HTTP_404_NOT_FOUND,
+            #     detail="Product not found"
+            # )
+            return ProductNotFoundException(product_id)
 
         product = self.collections.products.get(product_id)
 
