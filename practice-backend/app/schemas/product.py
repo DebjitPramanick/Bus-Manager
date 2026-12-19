@@ -1,19 +1,6 @@
-from enum import Enum
-from typing import Generic, TypeVar
 from pydantic import BaseModel, Field, StrictInt, field_validator, model_validator
+from .supplier import SupplierResponse
 
-T = TypeVar("T")
-
-class ErrorCode(Enum):
-    PRODUCT_NOT_FOUND = "PRODUCT_NOT_FOUND"
-    INSUFFICIENT_STOCK = "INSUFFICIENT_STOCK"
-
-class SupplierBase(BaseModel):
-    name: str = Field(min_length=2, max_length=100)
-    email: str = Field(min_length=11, max_length=40)
-
-class Supplier(SupplierBase):
-    id: StrictInt
 
 class ProductValidation(BaseModel):
     @field_validator("name", mode="after", check_fields=False) # Custom field validator (mode decides when the validation will run)
@@ -45,25 +32,21 @@ class ProductBase(ProductValidation):
     name: str = Field(min_length=2, max_length=100)
     price: int = Field(gt=0)
     stock: int = Field(ge=0)
+    supplier_id: StrictInt
     discounted_price: int | None = Field(gt=0, default=None)
-    supplier: Supplier | None = None # Nested model
 
-class Product(ProductBase):
+class ProductResponse(ProductBase):
     # model_config = ConfigDict(strict=True) # Use this for strict model validation
 
     id: StrictInt # Strict type validation
+
+    model_config = {
+        "from_attributes": True
+    }
 
 class ProductUpdate(ProductValidation):
     name: str | None = Field(default=None, min_length=2, max_length=100)
     price: int | None = Field(default=None, gt=0)
     stock: int | None = Field(default=None, ge=0)
     discounted_price: int | None = Field(default=None, gt=0)
-    supplier: Supplier | None = None
-
-class APIResponse(BaseModel, Generic[T]):
-    data: T
-    message: str | None = None
-    error_code: ErrorCode | None = None
-
-class Collections(BaseModel):
-    products: dict[int, Product] = Field(default_factory=dict)
+    supplier_id: StrictInt | None

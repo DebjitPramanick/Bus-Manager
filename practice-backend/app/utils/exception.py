@@ -1,6 +1,6 @@
 
 from fastapi import Request
-from ..schemas.models import APIResponse, ErrorCode
+from ..schemas.response import APIResponse, ErrorCode
 
 class AppException(Exception):
     def __init__(
@@ -27,6 +27,14 @@ class InsufficientStockException(AppException):
         super().__init__(
             message=f"Insufficient stock for product {product_id}",
             error_code=ErrorCode.INSUFFICIENT_STOCK
+        )
+
+class SupplierNotFoundException(AppException):
+
+    def __init__(self, supplier_id: int):
+        super().__init__(
+            message=f"Supplier {supplier_id} not found",
+            error_code=ErrorCode.SUPPLIER_NOT_FOUND
         )
 
 def custom_app_exception(request: Request, exc: ProductNotFoundException):

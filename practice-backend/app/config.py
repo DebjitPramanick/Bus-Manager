@@ -13,5 +13,5 @@ class Config(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore" # tells it to ignore additional environment variables not defined in the model.
     )
-
+    
 app_config = Config()
